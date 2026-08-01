@@ -1,0 +1,5 @@
+source,year,session,paper,question_no,part,topic,subtopic,command_word,marks,status,notes
+# Delete these two example rows once you add real data.
+# source: one of "paper" (a real past paper) or "bank" (question bank practice item)
+paper,2026,March,1,3,a,EXAMPLE_TOPIC,EXAMPLE_SUBTOPIC,Explain,4,attempted,example row - delete me
+bank,,,,B-102,,EXAMPLE_TOPIC,EXAMPLE_SUBTOPIC,Calculate,6,not_attempted,example row - delete me

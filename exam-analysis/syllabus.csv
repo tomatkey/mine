@@ -1,0 +1,6 @@
+topic,subtopic,weight
+# Every topic/subtopic on your specification, whether or not it has ever been tested.
+# This is the denominator for gap analysis: anything here with no row in questions.csv
+# is a blind spot. "weight" is optional - the spec's stated % or your own priority 1-5.
+EXAMPLE_TOPIC,EXAMPLE_SUBTOPIC,10
+EXAMPLE_TOPIC,UNTESTED_SUBTOPIC,5
