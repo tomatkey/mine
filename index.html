@@ -111,6 +111,11 @@ svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor;
 }
 .save-ind svg { width: 16px; height: 16px; color: var(--accent); }
 .save-ind.warn, .save-ind.warn svg { color: var(--danger); }
+.save-ind.busy svg { color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .save-ind.busy svg { animation: save-spin 1s linear infinite; }
+  @keyframes save-spin { to { transform: rotate(360deg); } }
+}
 .save-ind:hover { background: var(--sunk); }
 
 /* ---------- Page ---------- */
@@ -401,6 +406,7 @@ input[type="date"].control { -webkit-appearance: none; appearance: none; text-al
   const ICONS = {
     chevL: '<path d="M15 18l-6-6 6-6"/>', chevR: '<path d="M9 6l6 6-6 6"/>', chevD: '<path d="M6 9l6 6 6-6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    sync: '<path d="M20 12a8 8 0 0 1-13.7 5.6M4 12a8 8 0 0 1 13.7-5.6"/><path d="M18 2.5v4h-4M6 21.5v-4h4"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
   };
   const svg = name => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>';
@@ -544,10 +550,12 @@ input[type="date"].control { -webkit-appearance: none; appearance: none; text-al
   let saveTimer = null;
   let saveText = '';
   const clock = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  function setStatus(text, warn) {
+  // The button at the top says "Saving…" while a save is under way and "Saved" once it has finished.
+  function setStatus(text, warn, busy) {
     saveText = text;
-    saveEl.className = 'save-ind' + (warn ? ' warn' : '');
-    saveEl.innerHTML = svg(warn ? 'alert' : 'check') + '<span>' + (warn ? 'Not saved' : fileHandle ? 'Saved to file' : 'Saved') + '</span>';
+    saveEl.className = 'save-ind' + (warn ? ' warn' : busy ? ' busy' : '');
+    saveEl.innerHTML = svg(warn ? 'alert' : busy ? 'sync' : 'check') + '<span>' +
+      (warn ? 'Not saved' : busy ? 'Saving…' : fileHandle ? 'Saved to file' : 'Saved') + '</span>';
     saveEl.title = text;
     saveEl.setAttribute('aria-label', text + '. Open settings');
     const st = $('#save-text', sheet);
@@ -558,6 +566,7 @@ input[type="date"].control { -webkit-appearance: none; appearance: none; text-al
     dirty = true;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(persist, 300);
+    setStatus('Saving…', false, true);
   }
   function persist() {
     clearTimeout(saveTimer);
@@ -578,7 +587,7 @@ input[type="date"].control { -webkit-appearance: none; appearance: none; text-al
   let siteBusy = false;
   function queueSite() {
     clearTimeout(siteTimer);
-    setStatus(sheet.open ? 'Saved on this device at ' + clock() + '. Saved online when you close this form or leave the page.' : 'Saving…');
+    setStatus(sheet.open ? 'Saved on this device at ' + clock() + '. Saved online when you close this form or leave the page.' : 'Saving…', false, true);
     siteTimer = setTimeout(publishSite, 2500);
   }
   async function publishSite(now) {
@@ -611,14 +620,14 @@ input[type="date"].control { -webkit-appearance: none; appearance: none; text-al
   let cloudWaiting = null;  // a newer copy from another device, applied when the open form closes
   let cloudTimer = null;
   function queueCloud() {
-    if (!cloudReady) { setStatus('Saved on this device. Connecting to save online…'); return; }
+    if (!cloudReady) { setStatus('Saved on this device. Connecting to save online…', false, true); return; }
     writeCloud();
   }
   async function writeCloud(retried) {
     if (!cloud || !cloudReady) return;
     if (cloudBusy) { cloudAgain = true; return; }
     cloudBusy = true;
-    setStatus('Saving…');
+    setStatus('Saving online…', false, true);
     try {
       await cloud.set({ savedAt: state.savedAt, state: JSON.parse(JSON.stringify(state)) });
       setStatus('Saved online at ' + clock());
@@ -687,7 +696,7 @@ input[type="date"].control { -webkit-appearance: none; appearance: none; text-al
     window.claude.use('downloads').then(d => { dl = d; }, () => {});
     let db = null;
     try { db = await window.claude.use('db'); } catch (e) { db = null; }
-    if (db && startCloud(db)) { setStatus('Connecting to save online…'); return; }
+    if (db && startCloud(db)) { setStatus('Connecting to save online…', false, true); return; }
     // Fallback when online storage isn't available: save by publishing a new version of the page.
     try { site = await window.claude.use('artifact'); } catch (e) { site = null; }
     if (!site) return;
