@@ -552,14 +552,15 @@ input[type="date"].control { -webkit-appearance: none; appearance: none; text-al
   const clock = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   // The button at the top says "Saving…" while a save is under way and "Saved" once it has finished.
   function setStatus(text, warn, busy) {
-    saveText = text;
+    // The line under "Saving" in Settings: just "Saving…" or "Saved", or the full message if something went wrong.
+    saveText = warn ? text : busy ? 'Saving…' : 'Saved';
     saveEl.className = 'save-ind' + (warn ? ' warn' : busy ? ' busy' : '');
     saveEl.innerHTML = svg(warn ? 'alert' : busy ? 'sync' : 'check') + '<span>' +
       (warn ? 'Not saved' : busy ? 'Saving…' : fileHandle ? 'Saved to file' : 'Saved') + '</span>';
     saveEl.title = text;
     saveEl.setAttribute('aria-label', text + '. Open settings');
     const st = $('#save-text', sheet);
-    if (st) st.textContent = text;
+    if (st) st.textContent = saveText;
   }
   function changed() {
     state.savedAt = new Date().toISOString();
